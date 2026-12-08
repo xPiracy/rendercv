@@ -27,7 +27,8 @@ file_path_placeholders_description = """The following placeholders can be used:
 - NAME_IN_LOWER_KEBAB_CASE: The name in lower kebab case (e.g., john-doe)
 - NAME_IN_UPPER_KEBAB_CASE: The name in upper kebab case (e.g., JOHN-DOE)
 
-Keys defined in `output_path_placeholders` can also be used in the filename.
+Built-in and custom placeholders expand in filenames and in subfolders after
+`OUTPUT_FOLDER`. Set custom keys in `output_path_placeholders`.
 """
 
 
@@ -48,10 +49,10 @@ class RenderCommand(BaseModelWithoutExtraKeys):
     ] = pydantic.Field(
         default_factory=dict,
         description=(
-            "Custom text values for output filenames. Define a key such as COMPANY"
-            " here and use COMPANY in the filename. Keys use uppercase letters,"
-            " digits, and underscores, and start with a letter. Built-in names"
-            " are reserved."
+            "Custom text values for output filenames and subfolders after"
+            " `OUTPUT_FOLDER`. Define a key such as COMPANY and use it in the"
+            " output path. Keys start with a letter and use uppercase letters,"
+            " digits, and underscores. Built-in names are reserved."
         ),
         examples=[{"COMPANY": "Acme", "ROLE": "Engineer"}],
     )

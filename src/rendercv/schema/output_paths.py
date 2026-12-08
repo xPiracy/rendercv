@@ -33,10 +33,24 @@ def resolve_output_folder_placeholder(
 
 
 def resolve_output_path(model: RenderCVModel, path: pathlib.Path) -> pathlib.Path:
-    """Expand a path without creating directories or modifying the model."""
-    path = resolve_output_folder_placeholder(
-        path, model.settings.render_command.output_folder
-    )
+    """Expand output path placeholders without writing files or mutating the model.
+
+    Replace placeholders in the filename and any subfolders after `OUTPUT_FOLDER`.
+    The configured output folder itself is a literal path.
+
+    Args:
+        model: CV and render settings that supply placeholder values.
+        path: Path template for one output.
+
+    Returns:
+        The absolute path to the output.
+
+    Raises:
+        ValueError: The template repeats `OUTPUT_FOLDER`, a custom placeholder
+            uses a reserved name, or a placeholder creates an invalid subfolder.
+    """
+    output_folder = model.settings.render_command.output_folder
+    resolved_path = resolve_output_folder_placeholder(path, output_folder)
     placeholders = build_document_placeholders(model)
     custom_placeholders = model.settings.render_command.output_path_placeholders
     reserved = custom_placeholders.keys() & (placeholders.keys() | {"OUTPUT_FOLDER"})
@@ -49,7 +63,16 @@ def resolve_output_path(model: RenderCVModel, path: pathlib.Path) -> pathlib.Pat
         name: invalid_file_name_characters.sub("_", value)
         for name, value in placeholders.items()
     }
-    return (path.parent / substitute_placeholders(path.name, values)).resolve()
+    directory = resolved_path.parent
+    if "OUTPUT_FOLDER" in path.parts[:-1]:
+        directory = output_folder
+        for part in resolved_path.parent.relative_to(output_folder).parts:
+            expanded = substitute_placeholders(part, values)
+            if expanded != part and not expanded.rstrip(" ."):
+                message = f"{part!r} expands to an invalid output subfolder name."
+                raise ValueError(message)
+            directory /= expanded
+    return (directory / substitute_placeholders(resolved_path.name, values)).resolve()
 
 
 @dataclass(frozen=True)

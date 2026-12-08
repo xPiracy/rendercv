@@ -140,6 +140,57 @@ def test_custom_placeholders_are_sanitized_and_expanded_once(tmp_path):
     )
 
 
+def test_output_path_expands_subfolders_after_the_literal_output_folder(
+    tmp_path: pathlib.Path,
+) -> None:
+    output_folder = tmp_path / "YEAR" / "COMPANY"
+    model = RenderCVModel.model_validate(
+        {
+            "cv": {"name": "Jane Doe"},
+            "settings": {
+                "current_date": "2026-12-08",
+                "render_command": {
+                    "output_folder": output_folder,
+                    "output_path_placeholders": {
+                        "COMPANY": "Acme/West",
+                        "POSITION": "Bridge_EIT",
+                    },
+                    "pdf_path": (
+                        "OUTPUT_FOLDER/YEAR_IN_TWO_DIGITS_MONTH_IN_TWO_DIGITS_"
+                        "DAY_IN_TWO_DIGITS_COMPANY_POSITION/NAME_IN_SNAKE_CASE.pdf"
+                    ),
+                    "typst_path": "OUTPUT_FOLDER/POSITION/COMPANY/cv.typ",
+                },
+            },
+        }
+    )
+    assert model._output_plan.paths["pdf"] == (
+        output_folder / "26_12_08_Acme_West_Bridge_EIT" / "Jane_Doe.pdf"
+    )
+    assert model._output_plan.paths["typst"] == (
+        output_folder / "Bridge_EIT" / "Acme_West" / "cv.typ"
+    )
+
+
+@pytest.mark.parametrize("value", ["", ".", "..", ".. "])
+def test_substituted_output_subfolders_must_be_directory_names(
+    tmp_path: pathlib.Path, value: str
+) -> None:
+    with pytest.raises(ValidationError, match="invalid output subfolder name"):
+        RenderCVModel.model_validate(
+            {
+                "cv": {"name": "Jane Doe"},
+                "settings": {
+                    "render_command": {
+                        "output_folder": tmp_path,
+                        "output_path_placeholders": {"COMPANY": value},
+                        "pdf_path": "OUTPUT_FOLDER/COMPANY/cv.pdf",
+                    },
+                },
+            }
+        )
+
+
 def test_custom_placeholders_cannot_make_outputs_overlap(tmp_path):
     with pytest.raises(ValidationError, match="outputs overlap"):
         RenderCVModel.model_validate(
