@@ -33,7 +33,22 @@ def resolve_output_folder_placeholder(
 
 
 def resolve_output_path(model: RenderCVModel, path: pathlib.Path) -> pathlib.Path:
-    """Expand a path without creating directories or modifying the model."""
+    """Expand output path placeholders without writing files or mutating the model.
+
+    Replace placeholders in the filename and any subfolders after `OUTPUT_FOLDER`.
+    The configured output folder itself is a literal path.
+
+    Args:
+        model: CV and render settings that supply placeholder values.
+        path: Path template for one output.
+
+    Returns:
+        The absolute path to the output.
+
+    Raises:
+        ValueError: The template repeats `OUTPUT_FOLDER`, a custom placeholder
+            uses a reserved name, or a placeholder creates an invalid subfolder.
+    """
     output_folder = model.settings.render_command.output_folder
     resolved_path = resolve_output_folder_placeholder(path, output_folder)
     placeholders = build_document_placeholders(model)

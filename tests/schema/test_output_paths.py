@@ -140,7 +140,9 @@ def test_custom_placeholders_are_sanitized_and_expanded_once(tmp_path):
     )
 
 
-def test_output_path_expands_subfolders_after_the_literal_output_folder(tmp_path):
+def test_output_path_expands_subfolders_after_the_literal_output_folder(
+    tmp_path: pathlib.Path,
+) -> None:
     output_folder = tmp_path / "YEAR" / "COMPANY"
     model = RenderCVModel.model_validate(
         {
@@ -171,7 +173,9 @@ def test_output_path_expands_subfolders_after_the_literal_output_folder(tmp_path
 
 
 @pytest.mark.parametrize("value", ["", ".", "..", ".. "])
-def test_substituted_output_subfolders_must_be_directory_names(tmp_path, value):
+def test_substituted_output_subfolders_must_be_directory_names(
+    tmp_path: pathlib.Path, value: str
+) -> None:
     with pytest.raises(ValidationError, match="invalid output subfolder name"):
         RenderCVModel.model_validate(
             {
